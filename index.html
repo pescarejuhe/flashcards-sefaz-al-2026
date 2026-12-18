@@ -24,7 +24,12 @@ header {
 }
 .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .title { font-size: 15px; font-weight: 700; }
-.stats { display: flex; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 5px; flex-wrap: wrap; align-items: center; }
+.stats { display: flex; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 5px; flex-wrap: nowrap; align-items: center; overflow: hidden; }
+.stat-pill { white-space: nowrap; }
+#stSync { margin-left: auto; font-size: 11px; padding: 2px 7px; flex-shrink: 0; }
+#stSync.saving { color: #fcd34d; }
+#stSync.offline { color: #fca5a5; border-color: #991b1b; }
+#stSync.synced { color: #86efac; }
 .stat-pill { background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px; font-weight: 600; }
 .stat-pill.ok { color: #86efac; border-color: #166534; }
 .stat-pill.err { color: #fca5a5; border-color: #991b1b; }
@@ -145,6 +150,7 @@ main {
     <span class="stat-pill ok" id="stOk">✓ 0</span>
     <span class="stat-pill err" id="stErr">✗ 0</span>
     <span class="stat-pill net" id="stNet">Líquido: 0</span>
+    <span class="stat-pill" id="stSync" title="Sincronização na nuvem">☁ ...</span>
   </div>
 </header>
 <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
@@ -177,7 +183,7 @@ main {
 <script>
 const DATA = JSON.parse(document.getElementById('fc-data').textContent);
 const STORAGE_KEY = 'sefaz_al_2026_fc_v2';
-let state = { ans: {}, mat: 'ALL', mode: 'all', order: [], idx: 0 };
+let state = { ans: {}, resetAt: 0, mat: 'ALL', mode: 'all', order: [], idx: 0 };
 
 function loadState() {
   try {
@@ -185,11 +191,12 @@ function loadState() {
     if (raw) {
       const p = JSON.parse(raw);
       if (p && p.ans) state.ans = p.ans;
+      if (p && typeof p.resetAt === 'number') state.resetAt = p.resetAt;
     }
   } catch (e) {}
 }
 function saveState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ans: state.ans })); } catch (e) {}
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ans: state.ans, resetAt: state.resetAt || 0 })); } catch (e) {}
 }
 
 const matCounts = {};
@@ -331,8 +338,9 @@ function renderCard() {
 
 function answerCard(c, pick) {
   const ok = (pick === c.g);
-  state.ans[c.id] = { pick, ok };
+  state.ans[c.id] = { pick, ok, ts: Date.now() };
   saveState();
+  scheduleCloudPush();
   showAnswerUI(c, pick, ok);
   updateStats();
 }
@@ -366,8 +374,10 @@ document.getElementById('btnCloseFilter').onclick = () => {
 document.getElementById('btnShuffle').onclick = () => rebuildDeck(true);
 document.getElementById('btnReset').onclick = () => {
   state.ans = {};
+  state.resetAt = Date.now();
   saveState();
   rebuildDeck();
+  pushCloud(true);
 };
 document.getElementById('btnPrev').onclick = () => {
   if (state.idx > 0) { state.idx--; renderCard(); }
@@ -404,9 +414,134 @@ document.addEventListener('keydown', e => {
   else if (e.key === ' ') { e.preventDefault(); revealOnly(c); }
 });
 
+
+// ===== Sincronizacao automatica na nuvem (MantleDB, sem chave; guarda so o mapa de respostas) =====
+const CLOUD_URL = 'https://mantledb.sh/v2/fc-sefaz-al-1d6c61e0fde5876e3bf8345d/progress';
+let cloudTimer = null;
+let cloudBusy = false;
+let cloudAgain = false;
+
+function setSync(status) {
+  const el = document.getElementById('stSync');
+  if (!el) return;
+  el.className = 'stat-pill ' + status;
+  el.textContent = status === 'synced' ? '\u2601 Sincronizado' : status === 'saving' ? '\u2601 Salvando...' : status === 'offline' ? '\u2601 Offline' : '\u2601 ...';
+}
+function tsOf(v) { return v && typeof v.ts === 'number' ? v.ts : 1; }
+function cloudSnapshot() { return JSON.stringify({ ans: state.ans, resetAt: state.resetAt || 0 }); }
+
+// Une local e nuvem: respeita o "Zerar progresso" mais recente; em conflito fica a resposta com ts mais novo.
+function mergeProgress(local, remote) {
+  const la = (local && local.ans) || {}, ra = (remote && remote.ans) || {};
+  const resetAt = Math.max((local && local.resetAt) || 0, (remote && remote.resetAt) || 0);
+  const out = {};
+  new Set([...Object.keys(la), ...Object.keys(ra)]).forEach(id => {
+    const a = la[id], b = ra[id];
+    let v;
+    if (a && b) v = tsOf(b) > tsOf(a) ? b : a;
+    else v = a || b;
+    if (!v || typeof v !== 'object') return;
+    if (resetAt && tsOf(v) <= resetAt) return;
+    out[id] = { pick: v.pick, ok: !!v.ok, ts: tsOf(v) };
+  });
+  return { ans: out, resetAt };
+}
+
+async function cloudGet() {
+  const r = await fetch(CLOUD_URL + '?t=' + Date.now(), { cache: 'no-store' });
+  if (r.status === 404) return { ans: {}, resetAt: 0 };
+  if (!r.ok) throw new Error('GET ' + r.status);
+  const j = await r.json();
+  return { ans: (j && j.ans) || {}, resetAt: (j && typeof j.resetAt === 'number') ? j.resetAt : 0 };
+}
+async function cloudPost(payload, keepalive) {
+  const r = await fetch(CLOUD_URL, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload), keepalive: !!keepalive
+  });
+  if (!r.ok) throw new Error('POST ' + r.status);
+}
+
+function refreshAfterMerge(before) {
+  if (cloudSnapshot() === before) return;
+  saveState();
+  const cur = state.order[state.idx];
+  const curId = cur ? cur.id : null;
+  state.order = state.order.filter(c => {
+    const prev = state.ans[c.id];
+    if (state.mode === 'unseen' && prev) return false;
+    if (state.mode === 'wrong' && (!prev || prev.ok)) return false;
+    return true;
+  });
+  const ni = curId === null ? -1 : state.order.findIndex(c => c.id === curId);
+  state.idx = ni >= 0 ? ni : Math.min(state.idx, Math.max(0, state.order.length - 1));
+  renderCard();
+}
+
+// Puxa a nuvem, faz merge com o local e, se a nuvem estiver desatualizada, envia o resultado.
+async function pullCloud() {
+  if (cloudBusy) { cloudAgain = true; return; }
+  cloudBusy = true;
+  setSync('saving');
+  try {
+    const remote = await cloudGet();
+    const before = cloudSnapshot();
+    const merged = mergeProgress({ ans: state.ans, resetAt: state.resetAt || 0 }, remote);
+    state.ans = merged.ans;
+    state.resetAt = merged.resetAt;
+    refreshAfterMerge(before);
+    if (JSON.stringify(merged) !== JSON.stringify({ ans: remote.ans, resetAt: remote.resetAt })) {
+      await cloudPost(merged, false);
+    }
+    setSync('synced');
+  } catch (e) {
+    setSync('offline');
+  } finally {
+    cloudBusy = false;
+    if (cloudAgain) { cloudAgain = false; setTimeout(pullCloud, 50); }
+  }
+}
+
+// Envia o estado local (antes rele a nuvem e faz merge, para nao apagar respostas de outro aparelho).
+async function pushCloud(keepalive) {
+  if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; }
+  if (cloudBusy) { cloudAgain = true; return; }
+  cloudBusy = true;
+  setSync('saving');
+  try {
+    const remote = await cloudGet();
+    const before = cloudSnapshot();
+    const merged = mergeProgress({ ans: state.ans, resetAt: state.resetAt || 0 }, remote);
+    state.ans = merged.ans;
+    state.resetAt = merged.resetAt;
+    refreshAfterMerge(before);
+    await cloudPost(merged, keepalive);
+    setSync('synced');
+  } catch (e) {
+    setSync('offline');
+  } finally {
+    cloudBusy = false;
+    if (cloudAgain) { cloudAgain = false; setTimeout(() => pushCloud(false), 50); }
+  }
+}
+function scheduleCloudPush() {
+  setSync('saving');
+  if (cloudTimer) clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => { cloudTimer = null; pushCloud(false); }, 250);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') pullCloud();
+  else if (cloudTimer) pushCloud(true);
+});
+window.addEventListener('online', () => pullCloud());
+window.addEventListener('offline', () => setSync('offline'));
+window.addEventListener('pagehide', () => { if (cloudTimer) pushCloud(true); });
+
 loadState();
 renderMatPills();
 rebuildDeck();
+pullCloud();
 </script>
 </body>
 </html>
