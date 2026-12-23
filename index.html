@@ -239,7 +239,19 @@ body.lab-open { background: #070b14; }
   padding: 10px 14px 8px; overflow: hidden;
 }
 .acad-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+.lab-save-slim {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  background: #111827; border: 1px solid #334155; border-radius: 999px;
+  padding: 3px 8px 3px 10px; font-size: 11px; font-weight: 700; color: #cbd5e1;
+}
+.lab-save-slim .lab-switch { width: 36px; height: 22px; }
+.lab-save-slim .lab-switch i:before { width: 16px; height: 16px; }
+.lab-save-slim .lab-switch input:checked + i:before { transform: translateX(14px); }
+.acad-voice-src {
+  font-size: 11px; font-weight: 700; color: #64748b; flex-shrink: 0;
 }
 .acad-chip {
   display: inline-flex; align-items: center; gap: 6px;
@@ -292,22 +304,21 @@ body.lab-open { background: #070b14; }
 .acad-gab-head { font-size: 15px; font-weight: 800; }
 .acad-gab-head b { color: #4ade80; }
 .acad-gab.errado .acad-gab-head b { color: #fca5a5; }
-.acad-just { font-size: 13px; color: #cbd5e1; line-height: 1.45; margin-top: 6px; white-space: pre-wrap; }
-.acad-save-mini { flex-shrink: 0; margin-top: 4px; padding: 6px 10px; }
-.acad-save-mini .lab-toggle-copy strong { font-size: 12px; }
+.acad-just { font-size: 13px; color: #cbd5e1; line-height: 1.45; margin-top: 6px; white-space: pre-wrap; overflow: visible; }
 .acad-bottom {
-  flex: 0 0 46%; min-height: 220px; display: grid; grid-template-columns: 1fr 1fr;
-  gap: 8px; padding: 8px 10px 6px; background: #05080f;
+  flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr;
+  gap: 8px; padding: 8px 10px 4px; background: #05080f;
 }
 .lab-giant {
-  border: none; border-radius: 18px; color: #fff; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 8px; padding: 12px 8px; min-height: 0;
+  border: none; border-radius: 16px; color: #fff; cursor: pointer;
+  display: flex; flex-direction: row; align-items: center; justify-content: center;
+  gap: 8px; padding: 8px 10px; height: 76px; min-height: 68px; max-height: 84px;
 }
 .lab-giant:disabled { opacity: .38; cursor: not-allowed; }
-.lab-giant .ico { font-size: 52px; line-height: 1; font-weight: 800; }
-.lab-giant .lbl { font-size: 16px; font-weight: 800; letter-spacing: .3px; text-align: center; }
-.lab-giant .sub { font-size: 12px; font-weight: 600; opacity: .9; text-align: center; }
+.lab-giant .ico { font-size: 22px; line-height: 1; font-weight: 800; }
+.lab-giant .txt { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+.lab-giant .lbl { font-size: 13px; font-weight: 800; letter-spacing: .2px; text-align: left; }
+.lab-giant .sub { font-size: 11px; font-weight: 600; opacity: .9; text-align: left; }
 .lab-giant.miss { background: #7f1d1d; box-shadow: inset 0 0 0 2px #ef4444; }
 .lab-giant.miss:active { background: #991b1b; }
 .lab-giant.hit { background: #14532d; box-shadow: inset 0 0 0 2px #22c55e; }
@@ -316,6 +327,7 @@ body.lab-open { background: #070b14; }
   flex-shrink: 0; text-align: center; color: #94a3b8; font-size: 12px;
   padding: 4px 8px calc(8px + env(safe-area-inset-bottom, 0px));
 }
+#acadPlayer { display: none; }
 
 /* Esteira */
 #labEsteira { background: #000; color: #fff; }
@@ -355,12 +367,10 @@ body.lab-open { background: #070b14; }
 .est-gab.errado { background: #450a0a; }
 .est-actions {
   flex-shrink: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-  padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
-  min-height: 168px;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
 }
-.est-save {
-  flex-shrink: 0; padding: 0 12px 6px;
-}
+.est-save { display: none; }
+.est-top .lab-save-slim { background: #111; border-color: #fff; color: #fff; }
 .est-reveal {
   width: 100%; margin-bottom: 10px; background: #fff; color: #000; border: none;
   border-radius: 12px; padding: 12px; font-size: 16px; font-weight: 900; cursor: pointer;
@@ -380,8 +390,7 @@ body.lab-open { background: #070b14; }
 @media (max-height: 700px) {
   .acad-disc { font-size: 17px; }
   .acad-enun { font-size: 15px; }
-  .lab-giant .ico { font-size: 40px; }
-  .acad-bottom { min-height: 180px; flex-basis: 42%; }
+  .lab-giant { height: 68px; }
   .est-enun { font-size: 20px; }
 }
 </style>
@@ -476,11 +485,19 @@ body.lab-open { background: #070b14; }
     <div class="acad-top">
       <div class="acad-head">
         <button type="button" class="acad-chip" id="acadVoltar">◀ MODO ACADEMIA</button>
+        <label class="lab-save-slim" title="Salvar no progresso">
+          Salvar
+          <span class="lab-switch">
+            <input type="checkbox" id="labSaveToggleAcad">
+            <i></i>
+          </span>
+        </label>
         <div class="acad-progress" id="acadProgress">1 / 1</div>
       </div>
       <div class="acad-disc" id="acadDisc">Disciplina</div>
       <div class="acad-audio">
         <div class="acad-status"><span class="acad-wave">▮▮▮</span> <span id="acadStatus">Preparando…</span></div>
+        <span class="acad-voice-src" id="acadVoiceSrc"></span>
         <button type="button" class="acad-icon-btn" id="acadPlayPause" title="Play/Pause">❚❚</button>
         <button type="button" class="acad-icon-btn" id="acadRepeat" title="Repetir">↻</button>
       </div>
@@ -499,28 +516,18 @@ body.lab-open { background: #070b14; }
           <div class="acad-just" id="acadJust"></div>
         </div>
       </div>
-      <div class="lab-toggle-row acad-save-mini">
-        <div class="lab-toggle-copy">
-          <strong>Salvar no progresso</strong>
-        </div>
-        <label class="lab-switch">
-          <input type="checkbox" id="labSaveToggleAcad">
-          <i></i>
-        </label>
-      </div>
     </div>
     <div class="acad-bottom">
       <button type="button" class="lab-giant miss" id="acadErrei" disabled>
         <span class="ico">✕</span>
-        <span class="lbl">CHUTEI / ERREI</span>
-        <span class="sub">Volta nesta sessão</span>
+        <span class="txt"><span class="lbl">CHUTEI / ERREI</span><span class="sub">Volta nesta sessão</span></span>
       </button>
       <button type="button" class="lab-giant hit" id="acadAcertei" disabled>
         <span class="ico">✓</span>
-        <span class="lbl">ACERTEI</span>
-        <span class="sub" id="acadHitSub">Marcar acerto</span>
+        <span class="txt"><span class="lbl">ACERTEI</span><span class="sub" id="acadHitSub">Marcar acerto</span></span>
       </button>
     </div>
+    <audio id="acadPlayer" preload="auto" playsinline></audio>
     <div class="acad-fone">Fone: ◀ Errei • ▶ Acertei</div>
   </section>
 
@@ -528,6 +535,13 @@ body.lab-open { background: #070b14; }
     <div class="est-top">
       <button type="button" class="lab-back" id="estVoltar">Voltar</button>
       <div class="est-title">MODO ESTEIRA</div>
+      <label class="lab-save-slim" title="Salvar no progresso">
+        Salvar
+        <span class="lab-switch">
+          <input type="checkbox" id="labSaveToggleEst">
+          <i></i>
+        </span>
+      </label>
       <div class="est-progress" id="estProgress">1 / 1</div>
     </div>
     <div class="est-body">
@@ -547,27 +561,14 @@ body.lab-open { background: #070b14; }
         <p id="estJust"></p>
       </div>
     </div>
-    <div class="est-save">
-      <div class="lab-toggle-row">
-        <div class="lab-toggle-copy">
-          <strong>Salvar no progresso</strong>
-        </div>
-        <label class="lab-switch">
-          <input type="checkbox" id="labSaveToggleEst">
-          <i></i>
-        </label>
-      </div>
-    </div>
     <div class="est-actions">
       <button type="button" class="lab-giant miss" id="estErrei" disabled>
         <span class="ico">✕</span>
-        <span class="lbl">CHUTEI / ERREI</span>
-        <span class="sub">Volta nesta sessão</span>
+        <span class="txt"><span class="lbl">CHUTEI / ERREI</span><span class="sub">Volta nesta sessão</span></span>
       </button>
       <button type="button" class="lab-giant hit" id="estAcertei" disabled>
         <span class="ico">✓</span>
-        <span class="lbl">ACERTEI</span>
-        <span class="sub">Próximo card</span>
+        <span class="txt"><span class="lbl">ACERTEI</span><span class="sub">Próximo card</span></span>
       </button>
     </div>
   </section>
@@ -1030,16 +1031,26 @@ pullCloud();
     const parts = [];
     parts.push('Status: ' + (c.gs || '—'));
     parts.push('Fonte: ' + c.c + ' (' + c.a + ') • Item ' + c.n);
-    if (c.cx && DATA.ctx[c.cx]) {
-      const ctx = DATA.ctx[c.cx];
-      parts.push('Texto-base: ' + (ctx.length > 220 ? ctx.slice(0, 220).trim() + '…' : ctx));
-    }
+    if (c.cx && DATA.ctx[c.cx]) parts.push('Texto-base: ' + DATA.ctx[c.cx]);
     return parts.join('\n');
   }
 
   function speakTextForReveal(c) {
     return 'Gabarito: ' + gabLabel(c) + '. ' + justification(c);
   }
+
+  const acadPlayer = document.getElementById('acadPlayer');
+  let audioUnlocked = false;
+  let playbackKind = null; // 'file' | 'tts'
+  let currentClip = null; // { kind: 'q'|'a', card }
+  let audioIds = null;
+
+  function loadAudioManifest() {
+    fetch('audio/manifest.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+      if (j && Array.isArray(j.ids)) audioIds = new Set(j.ids.map(Number));
+    }).catch(() => {});
+  }
+  loadAudioManifest();
 
   function pickVoice() {
     try {
@@ -1050,13 +1061,57 @@ pullCloud();
     } catch (e) { return null; }
   }
 
+  function setVoiceSrc(kind) {
+    const el = $('acadVoiceSrc');
+    if (!el) return;
+    el.textContent = kind === 'file' ? 'Voz neural' : (kind === 'tts' ? 'Voz do aparelho' : '');
+  }
+
+  function clipUrl(kind, id) {
+    return 'audio/' + kind + '_' + id + '.mp3';
+  }
+
+  function stopHtmlAudio() {
+    try {
+      if (!acadPlayer) return;
+      acadPlayer.onended = null;
+      acadPlayer.onerror = null;
+      acadPlayer.pause();
+      acadPlayer.removeAttribute('src');
+      acadPlayer.load();
+    } catch (e) {}
+  }
+
+  function unlockAudio() {
+    if (audioUnlocked || !acadPlayer) return;
+    audioUnlocked = true;
+    try {
+      const unlockSrc = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAA';
+      acadPlayer.src = unlockSrc;
+      const p = acadPlayer.play();
+      if (p && p.then) {
+        p.then(() => {
+          try {
+            if ((acadPlayer.getAttribute('src') || '').indexOf('data:') === 0) {
+              acadPlayer.pause();
+              acadPlayer.currentTime = 0;
+            }
+          } catch (e) {}
+        }).catch(() => {});
+      }
+    } catch (e) {}
+  }
+
   function stopSpeech() {
     speakToken++;
+    stopHtmlAudio();
+    playbackKind = null;
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
   }
 
-  function speak(text, onend) {
-    const token = ++speakToken;
+  function speakFallback(text, onend, token) {
+    playbackKind = 'tts';
+    setVoiceSrc('tts');
     if (!text) { if (onend) onend(); return; }
     if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
       if (onend) setTimeout(onend, 0);
@@ -1076,6 +1131,53 @@ pullCloud();
     } catch (e) {
       if (onend) setTimeout(onend, 0);
     }
+  }
+
+  function speak(text, onend) {
+    const token = ++speakToken;
+    stopHtmlAudio();
+    speakFallback(text, onend, token);
+  }
+
+  function playClip(kind, card, fallbackText, onend) {
+    const token = ++speakToken;
+    stopHtmlAudio();
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    currentClip = { kind: kind, card: card, fallbackText: fallbackText, onend: onend };
+    if (!acadPlayer || !card || (audioIds && !audioIds.has(Number(card.id)))) {
+      speakFallback(fallbackText, onend, token);
+      return;
+    }
+    playbackKind = 'file';
+    setVoiceSrc('file');
+    let settled = false;
+    const finish = () => {
+      if (settled || token !== speakToken) return;
+      settled = true;
+      if (onend) onend();
+    };
+    const fail = () => {
+      if (settled || token !== speakToken) return;
+      settled = true;
+      speakFallback(fallbackText, onend, token);
+    };
+    acadPlayer.onended = finish;
+    acadPlayer.onerror = fail;
+    acadPlayer.src = clipUrl(kind, card.id);
+    const p = acadPlayer.play();
+    if (p && p.catch) p.catch(fail);
+    updateMediaMeta(card, kind);
+  }
+
+  function updateMediaMeta(card, kind) {
+    if (!navigator.mediaSession || typeof MediaMetadata === 'undefined' || !card) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: kind === 'a' ? ('Gabarito: ' + gabLabel(card)) : card.e.slice(0, 80),
+        artist: 'Modo Academia',
+        album: card.m
+      });
+    } catch (e) {}
   }
 
   function clearCountdown() {
@@ -1232,7 +1334,7 @@ pullCloud();
     if (!card) return;
     phase = 'reading';
     setAcadStatus('Ouvindo enunciado');
-    speak(card.e, () => {
+    playClip('q', card, card.e, () => {
       if (phase !== 'reading' || paused) return;
       startPause();
     });
@@ -1273,7 +1375,7 @@ pullCloud();
     updateAcadButtons();
     if (readAloud) {
       setAcadStatus('Ouvindo resposta');
-      speak(speakTextForReveal(card), () => {
+      playClip('a', card, speakTextForReveal(card), () => {
         if (phase === 'reveal') setAcadStatus('Marque Errei ou Acertei');
       });
     } else {
@@ -1284,6 +1386,7 @@ pullCloud();
   function pauseAcademia() {
     if (labMode !== 'academia' || paused) return;
     paused = true;
+    try { if (acadPlayer && playbackKind === 'file') acadPlayer.pause(); } catch (e) {}
     try { if (window.speechSynthesis) speechSynthesis.pause(); } catch (e) {}
     setAcadStatus('Pausado');
     updateAcadButtons();
@@ -1293,10 +1396,16 @@ pullCloud();
     if (labMode !== 'academia') return;
     if (!paused) {
       if (phase === 'reading') startReadingStatement();
-      else if (phase === 'reveal') speak(speakTextForReveal(currentCard()));
+      else if (phase === 'reveal') playClip('a', currentCard(), speakTextForReveal(currentCard()));
       return;
     }
     paused = false;
+    try {
+      if (playbackKind === 'file' && acadPlayer && acadPlayer.src) {
+        const p = acadPlayer.play();
+        if (p && p.catch) p.catch(() => {});
+      }
+    } catch (e) {}
     try { if (window.speechSynthesis && speechSynthesis.paused) speechSynthesis.resume(); } catch (e) {}
     if (phase === 'reading') setAcadStatus('Ouvindo enunciado');
     else if (phase === 'pause') setAcadStatus('Pausa para responder');
@@ -1463,7 +1572,7 @@ pullCloud();
   $('acadVoltar').onclick = backToHub;
   $('estVoltar').onclick = backToHub;
   $('labMatSelect').onchange = () => { labMat = $('labMatSelect').value; updateDeckCount(); };
-  $('btnStartAcademia').onclick = () => startSession('academia');
+  $('btnStartAcademia').onclick = () => { unlockAudio(); startSession('academia'); };
   $('btnStartEsteira').onclick = () => startSession('esteira');
   $('acadPlayPause').onclick = () => { if (paused) resumeAcademia(); else pauseAcademia(); };
   $('acadRepeat').onclick = repeatAcademia;
